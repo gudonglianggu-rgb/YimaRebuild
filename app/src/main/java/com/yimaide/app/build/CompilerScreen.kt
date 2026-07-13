@@ -133,43 +133,44 @@ fun CompilerScreen(
                         ) {
                             CircularProgressIndicator()
                         }
-                    } else if (compileResult != null) {
-                        val result = compileResult!!
-                        val displayText = buildString {
-                            if (result.success) {
-                                appendLine("✅ 编译成功\n")
-                            } else {
-                                appendLine("❌ 编译失败\n")
-                            }
-                            when (outputTab) {
-                                0 -> {
-                                    if (result.compileOutput.isNotBlank()) {
-                                        appendLine("── 编译日志 ──")
-                                        appendLine(result.compileOutput)
-                                    }
-                                    if (result.runOutput.isNotBlank()) {
-                                        appendLine("\n── 运行输出 ──")
-                                        appendLine(result.runOutput)
-                                    }
-                                }
-                                1 -> append(result.compileOutput.ifBlank { "(无编译日志)" })
-                                2 -> append(result.runOutput.ifBlank { "(无运行输出)" })
-                            }
-                        }
-
-                        SelectionContainer {
-                            Text(
-                                text = displayText,
-                                modifier = Modifier
-                                    .padding(12.dp)
-                                    .verticalScroll(rememberScrollState()),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = if (result.success) Color(0xFF4EC9B0) else Color(0xFFF14C4C)
-                            )
-                        }
                     } else {
+                        val result = compileResult
+                        if (result != null) {
+                            val displayText = buildString {
+                                if (result.success) {
+                                    appendLine("✅ 编译成功\n")
+                                } else {
+                                    appendLine("❌ 编译失败\n")
+                                }
+                                when (outputTab) {
+                                    0 -> {
+                                        if (result.compileOutput.isNotBlank()) {
+                                            appendLine("── 编译日志 ──")
+                                            appendLine(result.compileOutput)
+                                        }
+                                        if (result.runOutput.isNotBlank()) {
+                                            appendLine("\n── 运行输出 ──")
+                                            appendLine(result.runOutput)
+                                        }
+                                    }
+                                    1 -> append(result.compileOutput.ifBlank { "(无编译日志)" })
+                                    2 -> append(result.runOutput.ifBlank { "(无运行输出)" })
+                                }
+                            }
+
+                            SelectionContainer {
+                                Text(
+                                    text = displayText,
+                                    modifier = Modifier
+                                        .padding(12.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    color = if (result.success) Color(0xFF4EC9B0) else Color(0xFFF14C4C)
+                                )
+                            }
+                        } else {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center

@@ -25,11 +25,11 @@ class KotlinCompiler(private val context: Context) {
             val oldOut = System.out; val oldErr = System.err
             try {
                 System.setOut(PrintStream(compileBaos)); System.setErr(PrintStream(compileBaos))
-                compiler.compile(code)
+                compiler.javaClass.getMethod("compile", String::class.java).invoke(compiler, code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.compileOutput = compileBaos.toString()
                 System.setOut(PrintStream(runBaos)); System.setErr(PrintStream(runBaos))
-                compiler.eval(code)
+                compiler.javaClass.getMethod("eval", String::class.java).invoke(compiler, code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.runOutput = runBaos.toString()
                 result.success = true
@@ -56,7 +56,7 @@ class KotlinCompiler(private val context: Context) {
             val oldOut = System.out; val oldErr = System.err
             try {
                 System.setOut(PrintStream(baos)); System.setErr(PrintStream(baos))
-                compiler.compile(code)
+                compiler.javaClass.getMethod("compile", String::class.java).invoke(compiler, code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.compileOutput = baos.toString(); result.success = true
             } catch (e: Exception) {
@@ -108,9 +108,10 @@ class KotlinCompiler(private val context: Context) {
                 try {
                     val factories = mgrClass.getMethod("getEngineFactories").invoke(manager) as? Iterable<*>
                     factories?.forEach { f ->
-                        val name = f?.javaClass?.name ?: ""
+                        val fObj = f ?: return@forEach
+                        val name = fObj.javaClass.name
                         if (name.contains("Kotlin")) {
-                            kotlinCompiler = f.javaClass.getMethod("getScriptEngine").invoke(f)
+                            kotlinCompiler = fObj.javaClass.getMethod("getScriptEngine").invoke(fObj)
                             return@forEach
                         }
                     }
@@ -119,6 +120,8 @@ class KotlinCompiler(private val context: Context) {
         } catch (e: Exception) { Log.e(TAG, "Compiler init failed", e) }
         return kotlinCompiler
     }
+
+}
 
 data class CompileResult(
     var success: Boolean = false,
