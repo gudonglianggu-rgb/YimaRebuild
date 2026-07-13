@@ -133,7 +133,6 @@ fun CompilerScreen(
                         ) {
                             CircularProgressIndicator()
                         }
-                    }
                     } else {
                         val result = compileResult
                         if (result != null) {
@@ -184,6 +183,7 @@ fun CompilerScreen(
                                 )
                             }
                         }
+                    }
                 }
             }
         }
