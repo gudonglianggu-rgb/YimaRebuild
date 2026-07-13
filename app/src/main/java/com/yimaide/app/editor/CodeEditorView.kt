@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -25,8 +26,13 @@ fun CodeEditorView(
     onCodeChanged: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var webView by remember { mutableStateOf<WebView?>() }
+    var webView by remember { mutableStateOf<WebView?>(null) }
     var currentLang by remember { mutableStateOf(language) }
+    
+    val escapedCode = initialCode
+        .replace("\\", "\\\\")
+        .replace("`", "\\`")
+        .replace("\$", "\\$")
     
     val editorHtml = """
 <!DOCTYPE html>
@@ -70,7 +76,7 @@ const langMap = {
 
 let currentLang = '${language}';
 let view = new EditorView({
-    doc: ${"\`"}${initialCode.replace("${"\`"}", "\\${"\`"}").replace("\\", "\\\\")}${"\`"},
+    doc: `$escapedCode`,
     extensions: [
         basicSetup,
         oneDark,

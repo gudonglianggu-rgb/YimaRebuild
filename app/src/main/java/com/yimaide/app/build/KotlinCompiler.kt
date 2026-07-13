@@ -6,8 +6,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.net.URLClassLoader
-import javax.script.ScriptEngine
-import javax.script.ScriptEngineManager
 
 class KotlinCompiler(private val context: Context) {
     companion object {
@@ -17,9 +15,9 @@ class KotlinCompiler(private val context: Context) {
     fun compileAndRun(code: String, className: String = "MainKt"): CompileResult {
         val result = CompileResult()
         try {
-            val engine = getKotlinScriptEngine() ?: run {
+            val compiler = loadKotlinCompiler() ?: run {
                 result.success = false
-                result.compileOutput = "Kotlin compiler not loaded. Ensure kotlin-compiler-embeddable.jar is in assets/ or build.gradle."
+                result.compileOutput = "Kotlin compiler not loaded."
                 return result
             }
             val compileBaos = ByteArrayOutputStream()
@@ -27,11 +25,11 @@ class KotlinCompiler(private val context: Context) {
             val oldOut = System.out; val oldErr = System.err
             try {
                 System.setOut(PrintStream(compileBaos)); System.setErr(PrintStream(compileBaos))
-                engine.compile(code)
+                compiler.compile(code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.compileOutput = compileBaos.toString()
                 System.setOut(PrintStream(runBaos)); System.setErr(PrintStream(runBaos))
-                engine.eval(code)
+                compiler.eval(code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.runOutput = runBaos.toString()
                 result.success = true
@@ -51,14 +49,14 @@ class KotlinCompiler(private val context: Context) {
     fun compileOnly(code: String): CompileResult {
         val result = CompileResult()
         try {
-            val engine = getKotlinScriptEngine() ?: run {
+            val compiler = loadKotlinCompiler() ?: run {
                 result.success = false; result.compileOutput = "Kotlin compiler unavailable"; return result
             }
             val baos = ByteArrayOutputStream()
             val oldOut = System.out; val oldErr = System.err
             try {
                 System.setOut(PrintStream(baos)); System.setErr(PrintStream(baos))
-                engine.compile(code)
+                compiler.compile(code)
                 System.setOut(oldOut); System.setErr(oldErr)
                 result.compileOutput = baos.toString(); result.success = true
             } catch (e: Exception) {
@@ -71,41 +69,56 @@ class KotlinCompiler(private val context: Context) {
         return result
     }
 
-    @Volatile private var kotlinEngine: ScriptEngine? = null
-    private var engineInitAttempted = false
+    @Volatile private var kotlinCompiler: Any? = null
+    private var initAttempted = false
 
-    private fun getKotlinScriptEngine(): ScriptEngine? {
-        if (engineInitAttempted) return kotlinEngine
-        engineInitAttempted = true
+    /**
+     * 三级降级加载 Kotlin 脚本引擎
+     * 1) 直接通过 javax.script（JSR-223）
+     * 2) 从本地 jar 手动 classloader 加载
+     * 3) 扫描已加载的工厂
+     */
+    private fun loadKotlinCompiler(): Any? {
+        if (initAttempted) return kotlinCompiler
+        initAttempted = true
         try {
-            val manager = ScriptEngineManager()
-            kotlinEngine = manager.getEngineByExtension("kts")
-            if (kotlinEngine != null) { Log.i(TAG, "Kotlin engine via kts extension"); return kotlinEngine }
-            kotlinEngine = manager.getEngineByName("kotlin")
-            if (kotlinEngine != null) { Log.i(TAG, "Kotlin engine via name"); return kotlinEngine }
+            // 方式1: 标准 JSR-223
+            val mgrClass = Class.forName("javax.script.ScriptEngineManager")
+            val manager = mgrClass.getDeclaredConstructor().newInstance()
+            val getEngine = { ext: String ->
+                try { mgrClass.getMethod("getEngineByExtension", String::class.java).invoke(manager, ext) } catch (_: Exception) { null }
+            }
+            kotlinCompiler = getEngine("kts") ?: getEngine("kotlin")
+            if (kotlinCompiler != null) { Log.i(TAG, "Engine via JSR-223 extension"); return kotlinCompiler }
 
+            // 方式2: 手动从 jar 加载
             val jarFile = File(context.filesDir, "compiler/kotlin-compiler-embeddable.jar")
             if (jarFile.exists()) {
-                Log.i(TAG, "Loading kotlin compiler from ${jarFile.length()} bytes")
+                Log.i(TAG, "Loading from ${jarFile.length()} bytes jar")
                 val cl = URLClassLoader(arrayOf(jarFile.toURI().toURL()), context.classLoader)
                 val factoryClass = cl.loadClass("org.jetbrains.kotlin.script.jsr223.KotlinJsr223JvmLocalScriptEngineFactory")
                 val factory = factoryClass.getDeclaredConstructor().newInstance()
-                kotlinEngine = factoryClass.getMethod("getScriptEngine").invoke(factory) as? ScriptEngine
-                if (kotlinEngine != null) { Log.i(TAG, "Kotlin engine via manual classloader"); return kotlinEngine }
+                kotlinCompiler = factoryClass.getMethod("getScriptEngine").invoke(factory)
+                if (kotlinCompiler != null) { Log.i(TAG, "Engine via manual classloader"); return kotlinCompiler }
             }
 
-            try {
-                Class.forName("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
-                for (f in manager.engineFactories) {
-                    if (f.javaClass.name.contains("Kotlin")) {
-                        kotlinEngine = f.scriptEngine; break
+            // 方式3: 扫描
+            kotlinCompiler = getEngine("kts") ?: getEngine("kotlin")
+            if (kotlinCompiler == null) {
+                try {
+                    val factories = mgrClass.getMethod("getEngineFactories").invoke(manager) as? Iterable<*>
+                    factories?.forEach { f ->
+                        val name = f?.javaClass?.name ?: ""
+                        if (name.contains("Kotlin")) {
+                            kotlinCompiler = f.javaClass.getMethod("getScriptEngine").invoke(f)
+                            return@forEach
+                        }
                     }
-                }
-            } catch (_: ClassNotFoundException) { Log.w(TAG, "Kotlin compiler not in classpath") }
-        } catch (e: Exception) { Log.e(TAG, "Engine init failed", e) }
-        return kotlinEngine
+                } catch (_: Exception) {}
+            }
+        } catch (e: Exception) { Log.e(TAG, "Compiler init failed", e) }
+        return kotlinCompiler
     }
-}
 
 data class CompileResult(
     var success: Boolean = false,

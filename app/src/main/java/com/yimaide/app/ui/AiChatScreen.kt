@@ -40,7 +40,7 @@ fun AiChatScreen(
     var messages by remember { mutableStateOf(listOf<ChatMessage>()) }
     var inputText by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>() }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
     
     // 系统提示词
     val systemPrompt = """你是一个 Android Kotlin 编程助手，集成在手机端 IDE（Yima IDE）中。

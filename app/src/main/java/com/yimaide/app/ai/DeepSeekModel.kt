@@ -174,7 +174,7 @@ private suspend fun Call.await(): Response {
                 cont.resume(response, null)
             }
             override fun onFailure(call: Call, e: IOException) {
-                if (!cont.isCancelled) cont.resumeWithException(e)
+                if (!cont.isCancelled) cont.resumeWith(Result.failure(e))
             }
         })
         cont.invokeOnCancellation { cancel() }

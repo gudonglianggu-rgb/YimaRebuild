@@ -44,7 +44,7 @@ class BuildPipeline(
             log.appendLine("[1/4] Kotlin 编译...")
             val compileResult = kotlinCompiler.compileOnly(request.sourceCode)
             if (!compileResult.success) {
-                log.appendLine("编译失败:\n${compileResult.errors}")
+                log.appendLine("编译失败:\n${compileResult.compileOutput}")
                 return@withContext BuildPipelineResult(false, log.toString(), null)
             }
             log.appendLine("  ✓ 编译成功")

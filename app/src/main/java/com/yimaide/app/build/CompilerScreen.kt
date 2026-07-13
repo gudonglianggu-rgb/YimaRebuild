@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompilerScreen(
     code: String,
@@ -29,7 +30,7 @@ fun CompilerScreen(
     val compiler = remember { KotlinCompiler(context) }
 
     var isCompiling by remember { mutableStateOf(false) }
-    var compileResult by remember { mutableStateOf<CompileResult?>() }
+    var compileResult by remember { mutableStateOf<CompileResult?>(null) }
     var showOutput by remember { mutableStateOf(false) }
     var outputTab by remember { mutableStateOf(0) } // 0=all, 1=compile, 2=run
 
