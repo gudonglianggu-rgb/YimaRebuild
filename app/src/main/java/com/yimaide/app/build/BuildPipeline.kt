@@ -136,12 +136,10 @@ class BuildPipeline(
     private fun findAndroidJar(): File {
         // 尝试多个常见路径
         val candidates = listOf(
-            "/system/framework/framework.jar",
-            "/sdcard/android.jar",
+            File("/system/framework/framework.jar"),
+            File("/sdcard/android.jar"),
             context.getExternalFilesDir(null)?.resolve("android.jar")
-        ).mapNotNull { path ->
-            if (path != null) File(path) else null
-        }.filter { it.exists() }
+        ).filterNotNull().filter { it.exists() }
 
         return candidates.firstOrNull()
             ?: File("/system/framework/framework.jar") // fallback

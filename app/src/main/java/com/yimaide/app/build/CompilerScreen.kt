@@ -171,18 +171,18 @@ fun CompilerScreen(
                                 )
                             }
                         } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "点击 ▶️ 运行代码\n点击 🔧 仅编译检查语法",
-                                color = Color(0xFF808080),
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "点击 ▶️ 运行代码\n点击 🔧 仅编译检查语法",
+                                    color = Color(0xFF808080),
+                                    fontSize = 14.sp,
+                                    lineHeight = 22.sp
+                                )
+                            }
                         }
-                    }
                 }
             }
         }
