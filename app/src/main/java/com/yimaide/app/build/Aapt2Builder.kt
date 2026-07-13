@@ -6,7 +6,7 @@ import kotlinx.coroutines.*
 import java.io.*
 
 /**
- * AAPT2 构建器 —— 通过 Runtime.exec() 调用 libaapt2.so (EXEC 类型可执行文件)
+ * AAPT2 构建器 - 通过 Runtime.exec() 调用 libaapt2.so (EXEC 类型可执行文件)
  * 基于逆向分析原版 Yima IDE 的 ck.smali / hk.smali 调用方式
  */
 class Aapt2Builder(private val context: Context) {
@@ -170,12 +170,15 @@ class Aapt2Builder(private val context: Context) {
             BuildResult(-1, "", e.message ?: "Unknown error")
         }
     }
+}
 
-    data class BuildResult(
-        val exitCode: Int,
-        val output: String,
-        val error: String
-    ) {
-        val isSuccess: Boolean get() = exitCode == 0
-    }
+/**
+ * AAPT2 构建结果
+ */
+data class BuildResult(
+    val exitCode: Int,
+    val output: String,
+    val error: String
+) {
+    val isSuccess: Boolean get() = exitCode == 0
 }
